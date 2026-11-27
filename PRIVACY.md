@@ -20,7 +20,11 @@ Claude Themes does not collect, send or share anything.
   the page. It does not read your conversations, your account or anything you type.
 - **No tracking.** No analytics, no advertising, no accounts.
 - **Theme files.** "Save to a file" writes a file to your own computer, holding your
-  settings and the pictures in use. It goes only where you put it.
+  settings and the pictures in use. It goes only where you put it. If you share one,
+  the pictures in it go with it. Since version 0.21.3, pictures are drawn again when you
+  add them or a theme file brings them in (backgrounds, side pictures and frames), so the details a camera writes into a photo
+  (such as where it was taken) are not kept. The exception is a GIF, which is kept
+  exactly as the file was. Pictures added with an earlier version are kept as they were.
 - **Removing it.** Removing the extension from Chrome removes everything it kept.
 
 The permissions it asks for, and why:
@@ -35,6 +39,7 @@ A theme file from someone else can only set what the editor itself could have se
 value in it is checked against the editor's own choices and limits, and its pictures must
 be pictures. It cannot run code.
 
-Questions: open an issue on the project's GitHub page.
+Questions: open an issue on the project's GitHub page. To report a security problem,
+see [SECURITY.md](SECURITY.md) instead.
 
-Last changed: 2026-10-06.
+Last changed: 2026-11-26.
