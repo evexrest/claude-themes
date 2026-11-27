@@ -29,9 +29,12 @@ const themePictures = { main: "imageId", sidebar: "sidebarImageId" };
 // The most text one picture in a theme file may be: a background (a 25 MB GIF is
 // about this much as text), a picture beside the chat (12 MB), an uploaded frame
 // (the upload page writes a PNG of up to 1400 pixels a side).
-const largestPicture = 36 * 1024 * 1024;
-const largestSidePicture = 17 * 1024 * 1024;
 const largestFrame = 11 * 1024 * 1024;
+// The largest file the editor can write: both backgrounds, every place beside the
+// chat holding a different picture and the frame, all at their largest, and a
+// megabyte for the settings. A bigger file cannot be a theme, so it is refused
+// before it is read rather than after it has filled the memory.
+const largestThemeFile = 2 * largestPicture + mostPlaced * largestSidePicture + largestFrame + 1024 * 1024;
 
 // The theme as it is now, ready to be written to a file.
 async function themeFile() {
@@ -72,11 +75,11 @@ async function themeFile() {
     return { claudeThemes: themeFormat, madeWith: filesVersion, settings: settings, pictures: pictures };
 }
 
-// A picture as text, in the one form the editor itself writes: an image kind, then
-// its bytes in base64. Nothing else can come along inside it, such as a quote that
-// would end the `url("...")` a frame's picture is put in.
+// A picture as text, in the one form the editor itself writes: one of the picture
+// kinds in `pictureTypes`, then its bytes in base64. Nothing else can come along
+// inside it, such as a quote that would end the `url("...")` a frame's picture is put in.
 function soundPicture(data, most) {
-    return typeof data === "string" && data.length <= most && /^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/]+={0,2}$/.test(data);
+    return typeof data === "string" && data.length <= most && /^data:image\/(png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+\/]+={0,2}$/.test(data);
 }
 
 // What a theme file may put in each setting. A setting that takes one of a list
@@ -185,6 +188,14 @@ function fromFormatOne(file) {
     return { settings: settings, pictures: { main: pictures.main, sidebar: pictures.sidebar, side: { left: pictures.left, right: pictures.right } } };
 }
 
+// Load a theme from a file the user chose, and say how it went.
+async function readThemeFile(file) {
+    if (file.size > largestThemeFile) {
+        return "That file is larger than any theme the editor saves, so it was not loaded.";
+    }
+    return loadTheme(await file.text());
+}
+
 // Take in the text of a theme file: keep its pictures in the library, then switch
 // to its settings in one step, which Undo takes back. Returns what to tell the user.
 async function loadTheme(text) {
@@ -213,7 +224,7 @@ async function loadTheme(text) {
     let framed = "frameImage" in change && "frameSlice" in change;
     if (framed) {
         try {
-            await openPicture(change.frameImage);
+            change.frameImage = cleanPicture(await openPicture(change.frameImage), change.frameImage, largestFrame);
         } catch (error) {
             framed = false;
         }
@@ -234,11 +245,14 @@ async function loadTheme(text) {
         try {
             const picture = await openPicture(data);
             const id = newId();
+            // Drawn again like a picture the user added, so that a photo from someone
+            // else's file does not bring where it was taken with it.
+            const clean = cleanPicture(picture, data, kind === "image" ? largestPicture : largestSidePicture);
             if (kind === "image") {
-                files[imageKey(id)] = data;
-                added.images.push({ id: id, thumb: drawn(picture, 240, "image/jpeg", 0.7), animated: data.startsWith("data:image/gif") });
+                files[imageKey(id)] = clean;
+                added.images.push({ id: id, thumb: drawn(picture, 240, "image/jpeg", 0.7), animated: clean.startsWith("data:image/gif") });
             } else {
-                files[stickerKey(id)] = data;
+                files[stickerKey(id)] = clean;
                 added.stickers.push({ id: id, thumb: drawn(picture, 96, "image/png") });
             }
             return id;
@@ -406,7 +420,7 @@ byId("theme-file").addEventListener("change", async (event) => {
     const file = event.target.files[0];
     event.target.value = "";
     if (file) {
-        say(await loadTheme(await file.text()));
+        say(await readThemeFile(file));
     }
 });
 

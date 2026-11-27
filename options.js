@@ -122,6 +122,7 @@ function loadImage(source) {
         draw();
     };
     loaded.onerror = () => {
+        editor.hidden = true;
         status.textContent = "That file could not be opened as an image.";
     };
     loaded.src = source;
@@ -153,6 +154,11 @@ document.getElementById("file").addEventListener("change", (event) => {
 
     const reader = new FileReader();
     reader.onload = () => {
+        // Named a GIF but not one: cropped and drawn again like any still picture.
+        if (!isGif(reader.result)) {
+            loadImage(reader.result);
+            return;
+        }
         movingData = reader.result;
         moving.src = movingData;
         showEditor(true);

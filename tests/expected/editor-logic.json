@@ -273,7 +273,7 @@
  },
  "dropNotAPicture": {
   "images": true,
-  "said": "Only pictures can be added: PNG, JPEG, GIF or WebP files.",
+  "said": "Only pictures can be added: PNG, JPEG, GIF, WebP or AVIF files.",
   "after": ""
  },
  "dropBrokenPicture": {
@@ -783,6 +783,31 @@
   "fields": "key,id,side,width,across,position,opacity",
   "drawn": "left 100px, 358 to 458, left 200px, 308 to 508, right 20px, 1480 to 1500",
   "overTheText": "0px, 0px, 0px"
+ },
+ "picturesThatCarrySomething": {
+  "svgFromAThemeFile": {
+   "placed": 0,
+   "addedToLibrary": 0
+  },
+  "photoFromAThemeFile": {
+   "added": 1,
+   "keptWhereItWasTaken": false
+  },
+  "svgDropped": {
+   "added": 0,
+   "said": "Only pictures can be added: PNG, JPEG, GIF, WebP or AVIF files."
+  },
+  "photoBesideTheChat": {
+   "fileHadIt": true,
+   "kind": "data:image/jpeg",
+   "keptIt": false
+  },
+  "pngStaysPng": "data:image/png;",
+  "photoNamedGif": {
+   "kind": "data:image/webp",
+   "keptWhereItWasTaken": false
+  },
+  "fileTooLarge": "That file is larger than any theme the editor saves, so it was not loaded."
  },
  "colourSums": {
   "blackOnWhite": 21,

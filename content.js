@@ -45,6 +45,10 @@ const stickerFiles = new Map();
 function dataUrlToBlob(dataUrl) {
     const [head, base64] = dataUrl.split(",");
     const type = head.slice(5, head.indexOf(";"));
+    // The blob's address belongs to claude.ai, so only plain pictures get one.
+    if (!pictureTypes.includes(type)) {
+        throw new Error("Not a picture kind the extension shows: " + type);
+    }
     const text = atob(base64);
     const bytes = new Uint8Array(text.length);
     for (let i = 0; i < text.length; i++) {
@@ -77,7 +81,12 @@ async function loadPicture(layer, presetId, imageId, show) {
         if (turn !== layer.loads || !saved[key]) {
             return;
         }
-        url = URL.createObjectURL(dataUrlToBlob(saved[key]));
+        try {
+            url = URL.createObjectURL(dataUrlToBlob(saved[key]));
+        } catch (error) {
+            // Not a picture kind that is shown, such as an SVG an earlier version kept.
+            return;
+        }
         css = `url("${url}")`;
     }
 
@@ -313,7 +322,12 @@ async function loadStickerFile(id) {
     if (stickerFiles.get(id) !== file || !saved[key]) {
         return;
     }
-    file.url = URL.createObjectURL(dataUrlToBlob(saved[key]));
+    try {
+        file.url = URL.createObjectURL(dataUrlToBlob(saved[key]));
+    } catch (error) {
+        // Not a picture kind that is shown, such as an SVG an earlier version kept.
+        return;
+    }
     for (const slot of stickers.values()) {
         if (slot.id === id) {
             slot.element.src = file.url;

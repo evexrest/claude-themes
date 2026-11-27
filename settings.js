@@ -2,7 +2,46 @@
 
 // Keep this the same as "version" in manifest.json. The editor compares the two to
 // tell whether Chrome is still running an older copy of the extension.
-const filesVersion = "0.21.2";
+const filesVersion = "0.21.3";
+
+// The kinds of picture the extension takes. SVG is left out on purpose: an SVG file
+// can carry a script, and a picture shown on claude.ai is served as claude.ai's own.
+const pictureTypes = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"];
+
+// The most a stored picture may be, as text. A theme file is refused a picture over
+// these, so nothing is kept that could not be saved to one and loaded again.
+const largestPicture = 36 * 1024 * 1024;
+const largestSidePicture = 17 * 1024 * 1024;
+
+// Whether a picture, as text, really is a GIF: by its first bytes, not by its name,
+// so that a photo called .gif is not kept whole as if it were one.
+function isGif(data) {
+    return data.startsWith("data:image/gif;base64,R0lGOD");
+}
+
+// A picture as it is kept, at most `most` long as text. A GIF stays exactly as the file
+// was, so that it keeps moving (see `isGif`). Anything else is drawn again at full size,
+// which leaves behind what a camera writes into a photo, such as where and when it was
+// taken. A JPEG stays a JPEG and a PNG a PNG; anything else becomes WebP, which keeps
+// see-through parts. A copy too large to go in a theme file is made again smaller.
+function cleanPicture(picture, data, most) {
+    if (isGif(data)) {
+        return data;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = picture.naturalWidth;
+    canvas.height = picture.naturalHeight;
+    canvas.getContext("2d").drawImage(picture, 0, 0);
+    const kind = data.startsWith("data:image/jpeg;") ? "image/jpeg" : data.startsWith("data:image/png;") ? "image/png" : "image/webp";
+    let clean = canvas.toDataURL(kind, 0.92);
+    if (clean.length > most) {
+        clean = canvas.toDataURL(kind === "image/jpeg" ? "image/jpeg" : "image/webp", 0.8);
+    }
+    if (!clean.startsWith("data:image/") || clean.length > most) {
+        throw new Error("That picture is too large to keep. Choose a smaller one.");
+    }
+    return clean;
+}
 
 const defaults = {
     enabled: true,

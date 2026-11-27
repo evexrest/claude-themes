@@ -3,6 +3,34 @@
 What changed in each version, newest first. Versions before 0.18.0 were made over two days
 and are grouped.
 
+## 0.21.3 (2026-11-26)
+
+Fixes from a security review before the extension is shared more widely. Nothing was
+being sent anywhere; these close gaps a shared theme file or a photo could have used.
+
+- A photo put beside the chat, or brought in by a theme file, is drawn again when it is
+  added, so what a camera writes into the file, such as where and when the photo was
+  taken, is no longer kept. It used to be stored as it was, and it went into any theme
+  file saved with it. A JPEG stays a JPEG and a PNG a PNG; anything else becomes WebP,
+  which keeps see-through parts. A copy too large to save in a theme file is made again
+  slightly smaller. A frame brought in by a theme file is drawn again the same way.
+  Pictures added before this version are kept as they were: remove one and add it again
+  to clean it.
+- GIFs are still kept exactly as they are, so they keep moving. A file counts as a GIF
+  by what is in it, not by its name, so a photo renamed `.gif` is drawn again too. An
+  animated WebP or PNG beside the chat now shows its first frame, as it already did as a
+  background.
+- SVG pictures are no longer taken from a dropped file, the upload page's side pictures
+  or a theme file, and one kept by an earlier version is no longer shown on claude.ai.
+  An SVG can carry a script, and a picture shown on claude.ai is served as claude.ai's
+  own, so a shared theme with one in it was one careless change away from running code
+  on claude.ai. The upload page's background and frame already drew whatever they were
+  given as an ordinary picture. PNG, JPEG, GIF, WebP and AVIF are taken as before.
+- On the upload page, a file that cannot be opened as a picture now always hides the
+  cropping box, as a broken GIF already did.
+- A theme file larger than any the editor can save (about 420 MB) is turned away before
+  it is read, instead of being read whole first.
+
 ## 0.21.2 (2026-10-10)
 
 A fix for Claude Code.

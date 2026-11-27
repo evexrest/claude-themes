@@ -5,7 +5,7 @@ const stickerPreview = document.getElementById("sticker-preview");
 const stickerStatus = document.getElementById("sticker-status");
 const maxStickerBytes = 12 * 1024 * 1024;
 
-// The chosen file as text that can be stored, exactly as it is, so a GIF keeps moving.
+// The chosen file as text, before `cleanPicture` makes the copy that is stored.
 let stickerData = null;
 // The id the chosen file was saved under, once it has been, so that putting the
 // same picture on the page more than once saves it only once.
@@ -14,6 +14,10 @@ let stickerId = null;
 document.getElementById("sticker-file").addEventListener("change", (event) => {
     const file = event.target.files[0];
     if (!file) {
+        return;
+    }
+    if (!pictureTypes.includes(file.type)) {
+        stickerStatus.textContent = "Only PNG, JPEG, GIF, WebP or AVIF pictures can be added.";
         return;
     }
     if (file.size > maxStickerBytes) {
@@ -59,11 +63,6 @@ async function saveSticker(side) {
     const kept = saved.stickers.some((sticker) => sticker.id === stickerId);
     const id = kept ? stickerId : newId();
     const change = {};
-
-    if (!kept) {
-        change[stickerKey(id)] = stickerData;
-        change.stickers = [...saved.stickers, { id: id, thumb: stickerThumbnail() }];
-    }
     const placed = placedWith(saved.placed, id, side);
     if (placed) {
         change.placed = placed;
@@ -71,6 +70,10 @@ async function saveSticker(side) {
     }
 
     try {
+        if (!kept) {
+            change[stickerKey(id)] = cleanPicture(stickerPreview, stickerData, largestSidePicture);
+            change.stickers = [...saved.stickers, { id: id, thumb: stickerThumbnail() }];
+        }
         await chrome.storage.local.set(change);
         stickerId = id;
         stickerStatus.textContent = placed

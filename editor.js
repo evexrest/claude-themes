@@ -787,11 +787,11 @@ function drawn(picture, longest, type, quality) {
 // largest screens need; the page fits it to its space. A GIF is kept exactly as it
 // is, so that it keeps moving.
 async function keepImage(file) {
-    const animated = file.type === "image/gif";
-    if (animated && file.size > maxMovingBytes) {
+    if (file.type === "image/gif" && file.size > maxMovingBytes) {
         throw new Error("That GIF is over 25 MB. Choose a smaller one.");
     }
     const data = await readFile(file);
+    const animated = isGif(data);
     const picture = await openPicture(data);
     const id = newId();
     const saved = await chrome.storage.local.get({ images: [] });
@@ -803,8 +803,8 @@ async function keepImage(file) {
     return id;
 }
 
-// Keep a file as a side picture and return its id. It is stored exactly as it
-// is, so a see-through PNG stays see-through and a GIF keeps moving.
+// Keep a file as a side picture and return its id. See `cleanPicture` for what is
+// kept of the file.
 async function keepSticker(file) {
     if (file.size > maxStickerBytes) {
         throw new Error("That file is over 12 MB. Choose a smaller one.");
@@ -815,7 +815,7 @@ async function keepSticker(file) {
     const saved = await chrome.storage.local.get({ stickers: [] });
 
     await chrome.storage.local.set({
-        [stickerKey(id)]: data,
+        [stickerKey(id)]: cleanPicture(picture, data, largestSidePicture),
         stickers: [...saved.stickers, { id: id, thumb: drawn(picture, 96, "image/png") }]
     });
     return id;
@@ -824,9 +824,9 @@ async function keepSticker(file) {
 // Add files for one part of the screen. They are all kept in the library; with
 // `use`, the first one is also put on that part straight away.
 async function addFiles(files, zone, use) {
-    const pictures = [...files].filter((file) => file.type.startsWith("image/"));
+    const pictures = [...files].filter((file) => pictureTypes.includes(file.type));
     if (pictures.length === 0) {
-        say("Only pictures can be added: PNG, JPEG, GIF or WebP files.");
+        say("Only pictures can be added: PNG, JPEG, GIF, WebP or AVIF files.");
         return;
     }
     const beside = sides.includes(zone);
